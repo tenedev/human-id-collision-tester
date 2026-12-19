@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <!-- Primary SEO -->
+  <title>Human ID Collision Tester – Live Duplicate Detection</title>
+  <meta name="title" content="Human ID Collision Tester – Live Duplicate Detection">
+  <meta name="description" content="Test human-readable ID uniqueness with a live JavaScript collision detector. Generate millions of IDs, monitor unique values, and visually detect duplicate identifiers.">
+  <meta name="keywords" content="human-id, human id generator, ID collision tester, duplicate ID detection, JavaScript ID generator, unique identifiers, collision probability, random ID testing">
+  <meta name="author" content="TenE">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta name="googlebot" content="index, follow">
+  <meta name="language" content="English">
+  <meta name="theme-color" content="#101010">
+  <meta name="color-scheme" content="dark">
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Human ID Collision Tester">
+  <meta property="og:description" content="Generate human-readable IDs in real time and discover when a duplicate occurs.">
+  <meta property="og:site_name" content="Human ID Collision Tester">
+  <meta property="og:locale" content="en_US">
+
+  <!-- Twitter / X -->
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Human ID Collision Tester">
+  <meta name="twitter:description" content="A live JavaScript experiment to test human-readable ID collisions.">
+
+  <!-- App metadata -->
+  <meta name="application-name" content="Human ID Collision Tester">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+  <!-- Structured Data -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Human ID Collision Tester",
+    "description": "A browser-based JavaScript application for generating human-readable IDs and detecting duplicate identifiers in real time.",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Any",
+    "browserRequirements": "Requires JavaScript and ES modules",
+    "isAccessibleForFree": true
+  }
+  </script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 32px 16px;
+      background: #101010;
+      color: #eee;
+      font-family: system-ui, sans-serif;
+    }
+
+    main {
+      max-width: 900px;
+      margin: auto;
+    }
+
+    h1 {
+      margin-bottom: 5px;
+      letter-spacing: -1px;
+    }
+
+    h2, h3 {
+      letter-spacing: -.4px;
+    }
+
+    .muted {
+      color: #888;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin: 25px 0;
+    }
+
+    .stat, .panel {
+      background: #1b1b1b;
+      border: 1px solid #333;
+      border-radius: 12px;
+      padding: 18px;
+    }
+
+    .value {
+      display: block;
+      font-size: 25px;
+      font-weight: 700;
+      margin-top: 8px;
+      overflow-wrap: anywhere;
+    }
+
+    button {
+      background: #eee;
+      color: #111;
+      border: 0;
+      padding: 11px 18px;
+      border-radius: 7px;
+      cursor: pointer;
+      font-weight: 600;
+      margin: 4px;
+    }
+
+    button.secondary {
+      background: #333;
+      color: white;
+    }
+
+    button:disabled {
+      opacity: .4;
+      cursor: not-allowed;
+    }
+
+    .progress {
+      height: 8px;
+      background: #333;
+      border-radius: 20px;
+      overflow: hidden;
+      margin: 15px 0;
+    }
+
+    #bar {
+      height: 100%;
+      width: 0%;
+      background: #ddd;
+      transition: width .15s;
+    }
+
+    #feed {
+      height: 350px;
+      overflow: auto;
+      font-family: monospace;
+      font-size: 13px;
+    }
+
+    .entry {
+      padding: 9px 8px;
+      border-bottom: 1px solid #292929;
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      overflow-wrap: anywhere;
+    }
+
+    .entry.duplicate,
+    .collision-card {
+      color: #ff7777;
+      background: rgba(255, 50, 50, .12);
+      border: 1px solid #ef5555;
+      border-radius: 8px;
+      animation: duplicatePulse .7s ease-in-out infinite alternate;
+    }
+
+    .entry.duplicate::after {
+      content: "DUPLICATE!";
+      font-weight: bold;
+      flex-shrink: 0;
+    }
+
+    @keyframes duplicatePulse {
+      from {
+        box-shadow: 0 0 2px rgba(255, 60, 60, .1);
+      }
+
+      to {
+        box-shadow: 0 0 20px rgba(255, 60, 60, .5);
+      }
+    }
+
+    .success {
+      color: #80dba0;
+    }
+
+    .danger {
+      color: #ff7777;
+    }
+
+    #collisionDetails {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 15px;
+    }
+
+    .collision-card {
+      padding: 15px;
+      min-width: 0;
+    }
+
+    .collision-card small {
+      display: block;
+      margin-bottom: 8px;
+      color: #ffaaaa;
+    }
+
+    .collision-card strong {
+      overflow-wrap: anywhere;
+      font-family: monospace;
+      font-size: 16px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    footer {
+      margin-top: 30px;
+      padding-top: 15px;
+      border-top: 1px solid #333;
+      font-size: 13px;
+      color: #888;
+    }
+
+    @media(max-width: 550px) {
+      .stats {
+        grid-template-columns: 1fr;
+      }
+
+      #collisionDetails {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media(prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+      }
+    }
+  </style>
+</head>
+
+<body>
+<main>
+
+  <header>
+    <h1>Human ID Collision Tester</h1>
+    <p class="muted">
+      Generate human-readable identifiers and detect duplicate values in real time.
+    </p>
+  </header>
+
+  <!-- Statistics -->
+  <section class="stats" aria-label="Test statistics">
+
+    <div class="stat">
+      <span class="muted">Generated</span>
+      <span class="value" id="generated">0</span>
+    </div>
+
+    <div class="stat">
+      <span class="muted">Unique IDs</span>
+      <span class="value" id="unique">0</span>
+    </div>
+
+    <div class="stat">
+      <span class="muted">Elapsed Time</span>
+      <span class="value" id="elapsed">0.00s</span>
+    </div>
+
+  </section>
+
+  <!-- Controls -->
+  <section class="panel">
+
+    <div class="muted">Test Status</div>
+    <h2 id="status" aria-live="polite">Loading library...</h2>
+
+    <div class="progress">
+      <div id="bar"></div>
+    </div>
+
+    <p class="muted" id="pool">
+      Pool size: Loading...
+    </p>
+
+    <button id="start" disabled>Start</button>
+    <button id="pause" class="secondary" disabled>Pause</button>
+    <button id="reset" class="secondary">Reset</button>
+
+  </section>
+
+  <br>
+
+  <!-- Duplicate result -->
+  <section class="panel" aria-live="assertive">
+
+    <h3>First Collision</h3>
+
+    <div id="duplicate" class="value">
+      Not found
+    </div>
+
+    <p id="duplicateInfo" class="muted">
+      Waiting for a duplicate...
+    </p>
+
+    <div id="collisionDetails" class="hidden">
+
+      <div class="collision-card">
+        <small>Original occurrence</small>
+        <strong id="originalId"></strong>
+        <p id="originalIndex"></p>
+      </div>
+
+      <div class="collision-card">
+        <small>Repeated occurrence</small>
+        <strong id="repeatedId"></strong>
+        <p id="repeatedIndex"></p>
+      </div>
+
+    </div>
+
+  </section>
+
+  <br>
+
+  <!-- Generated ID feed -->
+  <section class="panel">
+
+    <h3>Live Generated IDs</h3>
+
+    <p class="muted">
+      Latest 100 IDs are displayed. All generated IDs are tracked.
+    </p>
+
+    <div id="feed" aria-live="off"></div>
+
+  </section>
+
+  <footer>
+    <p>
+      Powered by
+      <a href="https://www.npmjs.com/package/human-id"
+         target="_blank"
+         rel="noopener noreferrer"
+         style="color:inherit">human-id</a>
+      via jsDelivr.
+    </p>
+
+    <p>
+      This is an experimental collision test, not a cryptographic security benchmark.
+    </p>
+  </footer>
+
+</main>
+
+<script type="module">
+
+  // Load human-id from jsDelivr
+  import {
+    humanId,
+    poolSize
+  } from "https://cdn.jsdelivr.net/npm/human-id@4.2.2/+esm";
+
+  // DOM helper
+  const $ = id => document.getElementById(id);
+
+  // ID -> original generation index
+  const ids = new Map();
+
+  let generated = 0;
+  let running = false;
+  let collisionFound = false;
+
+  let startedAt = 0;
+  let elapsedBefore = 0;
+
+  let generationTimer = null;
+
+  const BATCH_SIZE = 500;
+  const MAX_FEED = 100;
+  const MAX_IDS = 100_000_000;
+
+  // Initial setup
+  $("pool").textContent =
+    `Pool size: ${poolSize().toLocaleString()}`;
+
+  $("status").textContent = "Ready";
+  $("start").disabled = false;
+
+  // Update statistics
+  function updateStats() {
+
+    $("generated").textContent =
+      generated.toLocaleString();
+
+    $("unique").textContent =
+      ids.size.toLocaleString();
+
+    const elapsed = elapsedBefore +
+      (running ? performance.now() - startedAt : 0);
+
+    $("elapsed").textContent =
+      (elapsed / 1000).toFixed(2) + "s";
+  }
+
+  // Add an ID to the live feed
+  function addFeed(id, index, duplicate = false) {
+
+    const item = document.createElement("div");
+
+    item.className = "entry";
+    item.dataset.index = index;
+
+    const name = document.createElement("span");
+    name.textContent = id;
+
+    const count = document.createElement("span");
+    count.textContent = `#${index.toLocaleString()}`;
+
+    item.append(name, count);
+
+    if (duplicate) {
+      item.classList.add("duplicate");
+    }
+
+    $("feed").prepend(item);
+
+    while ($("feed").children.length > MAX_FEED) {
+      $("feed").lastElementChild.remove();
+    }
+
+    return item;
+  }
+
+  // Display collision information
+  function showCollision(id, originalIndex, repeatedIndex) {
+
+    $("duplicate").textContent = id;
+
+    $("duplicateInfo").textContent =
+      `Collision detected after ${repeatedIndex.toLocaleString()} attempts.`;
+
+    $("collisionDetails").classList.remove("hidden");
+
+    $("originalId").textContent = id;
+    $("repeatedId").textContent = id;
+
+    $("originalIndex").textContent =
+      `Generation #${originalIndex.toLocaleString()}`;
+
+    $("repeatedIndex").textContent =
+      `Generation #${repeatedIndex.toLocaleString()}`;
+
+    // Highlight original if still in live feed
+    const originalElement = [...$("feed").children]
+      .find(element =>
+        Number(element.dataset.index) === originalIndex
+      );
+
+    if (originalElement) {
+      originalElement.classList.add("duplicate");
+    }
+  }
+
+  // Stop test
+  function stop() {
+
+    if (!running) return;
+
+    running = false;
+
+    clearInterval(generationTimer);
+    generationTimer = null;
+
+    elapsedBefore += performance.now() - startedAt;
+
+    $("start").disabled = collisionFound ||
+      generated >= MAX_IDS;
+
+    $("pause").disabled = true;
+
+    updateStats();
+  }
+
+  // Generate IDs in batches
+  function tick() {
+
+    for (let i = 0; i < BATCH_SIZE; i++) {
+
+      if (generated >= MAX_IDS) {
+
+        stop();
+
+        $("status").textContent = "Maximum limit reached";
+
+        return;
+      }
+
+      const id = humanId();
+
+      generated++;
+
+      // Check for collision
+      if (ids.has(id)) {
+
+        const originalIndex = ids.get(id);
+
+        collisionFound = true;
+
+        addFeed(id, generated, true);
+
+        showCollision(
+          id,
+          originalIndex,
+          generated
+        );
+
+        $("status").textContent = "Duplicate Detected!";
+        $("status").className = "danger";
+
+        stop();
+
+        return;
+      }
+
+      // Store original generation index
+      ids.set(id, generated);
+
+      addFeed(id, generated);
+    }
+
+    $("bar").style.width =
+      `${Math.min((generated / MAX_IDS) * 100, 100)}%`;
+
+    updateStats();
+  }
+
+  // Start / Resume
+  function start() {
+
+    if (running || collisionFound) return;
+
+    if (generated >= MAX_IDS) return;
+
+    running = true;
+
+    startedAt = performance.now();
+
+    $("status").textContent = "Generating IDs...";
+    $("status").className = "success";
+
+    $("start").disabled = true;
+    $("pause").disabled = false;
+
+    generationTimer = setInterval(tick, 0);
+  }
+
+  // Pause
+  function pause() {
+
+    if (!running) return;
+
+    stop();
+
+    $("status").textContent = "Paused";
+    $("status").className = "";
+  }
+
+  // Reset
+  function reset() {
+
+    stop();
+
+    ids.clear();
+
+    generated = 0;
+    elapsedBefore = 0;
+    collisionFound = false;
+
+    $("feed").replaceChildren();
+
+    $("duplicate").textContent = "Not found";
+
+    $("duplicateInfo").textContent =
+      "Waiting for a duplicate...";
+
+    $("collisionDetails").classList.add("hidden");
+
+    $("originalId").textContent = "";
+    $("repeatedId").textContent = "";
+
+    $("originalIndex").textContent = "";
+    $("repeatedIndex").textContent = "";
+
+    $("bar").style.width = "0%";
+
+    $("status").textContent = "Ready";
+    $("status").className = "";
+
+    $("start").disabled = false;
+    $("pause").disabled = true;
+
+    updateStats();
+  }
+
+  // Event listeners
+  $("start").addEventListener("click", start);
+  $("pause").addEventListener("click", pause);
+  $("reset").addEventListener("click", reset);
+
+  // Live elapsed time
+  setInterval(() => {
+    if (running) updateStats();
+  }, 100);
+
+</script>
+
+</body>
+</html>
